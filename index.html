@@ -1,0 +1,2009 @@
+import React, { useState, useEffect, useMemo, useRef } from 'react';
+import {
+  AlertCircle,
+  Award,
+  BarChart3,
+  Calendar,
+  Check,
+  CheckCircle2,
+  ChevronDown,
+  ClipboardCheck,
+  ClipboardList,
+  Clock,
+  Cloud,
+  CloudOff,
+  Copy,
+  Database,
+  Download,
+  Edit3,
+  ExternalLink,
+  Eye,
+  FileCheck2,
+  FileSpreadsheet,
+  FileText,
+  Image as ImageIcon,
+  KeyRound,
+  Link2,
+  Lock,
+  LogIn,
+  LogOut,
+  PenTool,
+  Phone,
+  Plus,
+  PlusCircle,
+  RefreshCw,
+  RotateCcw,
+  Save,
+  Search,
+  Settings,
+  Shield,
+  ShieldCheck,
+  Sparkles,
+  Trash2,
+  Unlock,
+  Upload,
+  UserCheck,
+  UserPlus,
+  Users,
+  X,
+  XCircle,
+} from 'lucide-react';
+
+// ============================================================================
+// 1. CẤU HÌNH HỆ THỐNG & DỮ LIỆU KHỞI TẠO
+// ============================================================================
+
+const APP_TITLE = 'Danh mục - công việc - sản phẩm viên chức 2027';
+
+// Dán link Web App Google Apps Script (/exec) vào đây trước khi nhúng sang Google Sites
+// để mọi máy tính tự động kết nối và lưu dữ liệu chung trên Web
+const DEFAULT_CLOUD_SYNC_URL = '';
+
+const STORAGE_KEYS = {
+  STAFF: 'vg2_kpi_2027_staff_v4',
+  TASKS: 'vg2_kpi_2027_tasks_v4',
+  REG_CONFIG: 'vg2_kpi_2027_reg_config_v4',
+  SIGNED_DOCS: 'vg2_kpi_2027_signed_docs_v4',
+  USER_SIGNATURES: 'vg2_kpi_2027_user_signatures_v4',
+  CUSTOM_LOGO: 'vg2_kpi_2027_custom_logo_v4',
+  AUTH_USER: 'vg2_kpi_2027_auth_user_v4',
+  CLOUD_URL: 'vg2_kpi_2027_cloud_url_v4',
+};
+
+const DIFFICULTY_LEVELS = [
+  {
+    value: 1.0,
+    label: 'Bình thường',
+    display: '1,0',
+    desc: 'Công việc định kỳ, thường xuyên',
+    badgeClass: 'bg-slate-100 text-slate-700 border-slate-300',
+    activeClass: 'bg-sky-50 border-[#0B4F8A] text-[#0B4F8A] ring-2 ring-sky-200',
+  },
+  {
+    value: 1.5,
+    label: 'Vừa',
+    display: '1,5',
+    desc: 'Đòi hỏi chuyên sâu, phối hợp tổ/nhóm',
+    badgeClass: 'bg-amber-50 text-amber-800 border-amber-300',
+    activeClass: 'bg-amber-50 border-amber-500 text-amber-900 ring-2 ring-amber-200',
+  },
+  {
+    value: 2.0,
+    label: 'Khó',
+    display: '2,0',
+    desc: 'Nhiệm vụ trọng tâm, phức tạp, sáng tạo',
+    badgeClass: 'bg-rose-50 text-rose-700 border-rose-300',
+    activeClass: 'bg-rose-50 border-rose-500 text-rose-800 ring-2 ring-rose-200',
+  },
+];
+
+function getDifficultyInfo(val) {
+  const num = Number(val);
+  return (
+    DIFFICULTY_LEVELS.find((d) => Math.abs(d.value - num) < 0.01) ||
+    DIFFICULTY_LEVELS[0]
+  );
+}
+
+// ... existing code ...
+const INITIAL_TASKS = [
+  {
+    id: 'tk-1',
+    quarter: 'Q1_2027',
+    assigneeId: 'st-5',
+    source: 'SELF',
+    assignedByName: '',
+    title: 'Giảng dạy bộ môn Ngữ văn THCS đúng phân phối chương trình, ứng dụng CNTT',
+    quantity: '19 tiết / tuần',
+    quality: '100% tiết dạy đảm bảo chuẩn kiến thức, kỹ năng; học sinh hứng thú',
+    difficultyCoeff: 1.5,
+    approverId: 'st-4',
+    approvalStatus: 'APPROVED',
+    approvedByName: 'Lê Thị Mai (TT)',
+    approvedAt: '14/12/2026',
+    approvalNote: 'Đạt yêu cầu chuyên môn, tổ trưởng thống nhất duyệt.',
+    deadline: '2027-03-31',
+    progress: 85,
+    selfScore: 90,
+    completionLevel: 'Hoàn thành tốt',
+    managementResult: 'Đã hoàn thành 9/10 tuần giảng dạy Quý I, 02 tiết thao giảng đạt loại Giỏi.',
+    evidenceLinks: ['https://drive.google.com/example-giao-an-q1'],
+    evidenceImages: [],
+    updatedAt: '14/12/2026',
+  },
+  {
+    id: 'tk-2',
+    quarter: 'Q1_2027',
+    assigneeId: 'st-5',
+    source: 'ASSIGNED',
+    assignedByName: 'Lê Thị Mai (TT)',
+    title: 'Bồi dưỡng đội tuyển học sinh giỏi Ngữ văn cấp trường tham dự kỳ thi cấp xã',
+    quantity: '02 buổi / tuần (06 học sinh)',
+    quality: 'Có ít nhất 02 học sinh đạt giải',
+    difficultyCoeff: 2.0,
+    approverId: 'st-4',
+    approvalStatus: 'PENDING',
+    approvedByName: '',
+    approvedAt: '',
+    approvalNote: '',
+    deadline: '2027-03-20',
+    progress: 70,
+    selfScore: 82,
+    completionLevel: 'Đang thực hiện',
+    managementResult: 'Đã hoàn thành 08 chuyên đề ôn luyện, học sinh tiến bộ rõ rệt.',
+    evidenceLinks: [],
+    evidenceImages: [],
+    updatedAt: '14/12/2026',
+  },
+  {
+    id: 'tk-3',
+    quarter: 'Q1_2027',
+    assigneeId: 'st-6',
+    source: 'SELF',
+    assigneeName: 'Võ Minh Hùng',
+    title: 'Thực hiện giảng dạy và công tác chủ nhiệm lớp 1A, duy trì sĩ số 100%',
+    quantity: '23 tiết / tuần – 32 học sinh',
+    quality: '100% học sinh đọc thông viết thạo theo chuẩn giai đoạn',
+    difficultyCoeff: 1.0,
+    approverId: 'st-3',
+    approvalStatus: 'PENDING',
+    approvedByName: '',
+    approvedAt: '',
+    approvalNote: '',
+    deadline: '2027-03-31',
+    progress: 90,
+    selfScore: 94,
+    completionLevel: 'Hoàn thành xuất sắc',
+    managementResult: 'Duy trì sĩ số 32/32 học sinh, phụ huynh đồng thuận cao.',
+    evidenceLinks: [],
+    evidenceImages: [],
+    updatedAt: '14/12/2026',
+  },
+  {
+    id: 'tk-4',
+    quarter: 'Q1_2027',
+    assigneeId: 'st-4',
+    source: 'SELF',
+    title: 'Xây dựng kế hoạch sinh hoạt chuyên môn tổ THCS và kiểm tra hồ sơ giáo án tổ viên',
+    quantity: '06 buổi sinh hoạt / quý, 100% hồ sơ tổ',
+    quality: 'Đúng tiến độ, đánh giá khách quan, nâng cao chất lượng giờ dạy',
+    difficultyCoeff: 1.5,
+    approverId: 'st-3',
+    approvalStatus: 'PENDING',
+    approvedByName: '',
+    approvedAt: '',
+    approvalNote: '',
+    deadline: '2027-03-31',
+    progress: 85,
+    selfScore: 92,
+    completionLevel: 'Hoàn thành tốt',
+    managementResult: 'Đã tổ chức 05 buổi SHCM theo nghiên cứu bài học, kiểm tra 100% tổ viên.',
+    evidenceLinks: [],
+    evidenceImages: [],
+    updatedAt: '14/12/2026',
+  },
+  {
+    id: 'tk-5',
+    quarter: 'Q1_2027',
+    assigneeId: 'st-3',
+    source: 'SELF',
+    title: 'Chỉ đạo thực hiện chương trình giáo dục, kiểm tra hoạt động các tổ chuyên môn',
+    quantity: '05 tổ chuyên môn, 06 tiết dự giờ / quý',
+    quality: 'Hoàn thành 100% kế hoạch chuyên môn, đảm bảo chất lượng dạy học',
+    difficultyCoeff: 2.0,
+    approverId: 'st-1',
+    approvalStatus: 'PENDING',
+    approvedByName: '',
+    approvedAt: '',
+    approvalNote: '',
+    deadline: '2027-03-31',
+    progress: 80,
+    selfScore: 93,
+    completionLevel: 'Hoàn thành tốt',
+    managementResult: 'Đã dự giờ 06 tiết và duyệt 100% kế hoạch giáo dục của 5 tổ.',
+    evidenceLinks: [],
+    evidenceImages: [],
+    updatedAt: '14/12/2026',
+  },
+  {
+    id: 'tk-6',
+    quarter: 'Q1_2027',
+    assigneeId: 'st-7',
+    source: 'SELF',
+    title: 'Chi trả lương, phụ cấp và lập báo cáo quyết toán tài chính Quý I/2027',
+    quantity: '100% chứng từ Quý I',
+    quality: 'Chính xác, đúng hạn kho bạc, không để sai sót hồ sơ',
+    difficultyCoeff: 1.5,
+    approverId: 'st-1',
+    approvalStatus: 'APPROVED',
+    approvedByName: 'Huỳnh Trí Dũng (HT)',
+    approvedAt: '14/12/2026',
+    approvalNote: 'Đảm bảo đúng quy định tài chính.',
+    deadline: '2027-03-30',
+    progress: 100,
+    selfScore: 96,
+    completionLevel: 'Hoàn thành xuất sắc',
+    managementResult: 'Đã giải ngân 100% kinh phí lương và hoàn tất hồ sơ đối chiếu kho bạc.',
+    evidenceLinks: [],
+    evidenceImages: [],
+    updatedAt: '14/12/2026',
+  },
+  {
+    id: 'tk-7',
+    quarter: 'Q1_2027',
+    assigneeId: 'st-1',
+    source: 'SELF',
+    title: 'Chỉ đạo điều hành kế hoạch giáo dục học kỳ II và kiểm tra nội bộ 05 tổ chuyên môn',
+    quantity: '01 kế hoạch tổng thể, 05 tổ chuyên môn',
+    quality: 'Triển khai đồng bộ, 100% tổ hoàn thành chỉ tiêu đúng hạn',
+    difficultyCoeff: 2.0,
+    approverId: 'st-1',
+    approvalStatus: 'APPROVED',
+    approvedByName: 'Huỳnh Trí Dũng (HT)',
+    approvedAt: '14/12/2026',
+    approvalNote: '',
+    deadline: '2027-03-31',
+    progress: 80,
+    selfScore: 92,
+    completionLevel: 'Hoàn thành tốt',
+    managementResult: 'Đã ban hành 06 văn bản chỉ đạo điều hành và kiểm tra trực tiếp 04/05 tổ.',
+    evidenceLinks: [],
+    evidenceImages: [],
+    updatedAt: '14/12/2026',
+  },
+];
+
+// ============================================================================
+// 2. TIỆN ÍCH XỬ LÝ DỮ LIỆU & PARSER EXCEL
+// ============================================================================
+// ... existing code ...
+function isManagerOrAdmin(user) {
+  if (!user) return false;
+  return (
+    user.role === 'SUPER_ADMIN' ||
+    user.role === 'ADMIN' ||
+    user.role === 'MANAGER' ||
+    ['HT', 'PHT', 'TT', 'TPCM'].includes(user.position)
+  );
+}
+
+// Kiểm tra quyền duyệt sản phẩm / nhiệm vụ (Hiệu trưởng, Phó Hiệu trưởng, Tổ trưởng)
+function canApproveTasks(user) {
+  if (!user) return false;
+  return (
+    user.role === 'SUPER_ADMIN' ||
+    ['HT', 'PHT', 'TT'].includes(user.position)
+  );
+}
+
+// Gợi ý người duyệt mặc định theo cấp bậc:
+// Giáo viên / Viên chức -> Tổ trưởng cùng tổ; Tổ trưởng -> Phó Hiệu trưởng; Phó Hiệu trưởng -> Hiệu trưởng
+function getDefaultApproverId(person, staffList = []) {
+  if (!person || staffList.length === 0) return '';
+  if (person.position === 'PHT') {
+    const ht = staffList.find((s) => s.position === 'HT' || s.role === 'SUPER_ADMIN');
+    return ht?.id || '';
+  }
+  if (person.position === 'TT') {
+    const pht = staffList.find((s) => s.position === 'PHT');
+    if (pht) return pht.id;
+    const ht = staffList.find((s) => s.position === 'HT' || s.role === 'SUPER_ADMIN');
+    return ht?.id || '';
+  }
+  if (person.position === 'HT' || person.role === 'SUPER_ADMIN') {
+    return person.id;
+  }
+  // Giáo viên / TPCM / Nhân viên: ưu tiên Tổ trưởng cùng tổ
+  const sameTeamLeader = staffList.find(
+    (s) => s.id !== person.id && s.position === 'TT' && s.team === person.team
+  );
+  if (sameTeamLeader) return sameTeamLeader.id;
+  const anyPht = staffList.find((s) => s.position === 'PHT');
+  if (anyPht) return anyPht.id;
+  const ht = staffList.find((s) => s.position === 'HT' || s.role === 'SUPER_ADMIN');
+  return ht?.id || '';
+}
+
+// Danh sách người có thẩm quyền duyệt (HT, PHT, TT), xếp người đề xuất lên đầu
+function getEligibleApprovers(person, staffList = []) {
+  const defaultId = getDefaultApproverId(person, staffList);
+  const candidates = staffList.filter(
+    (s) => s.role === 'SUPER_ADMIN' || ['HT', 'PHT', 'TT'].includes(s.position)
+  );
+  const rank = { TT: 1, PHT: 2, HT: 3 };
+  return [...candidates].sort((a, b) => {
+    if (a.id === defaultId) return -1;
+    if (b.id === defaultId) return 1;
+    return (rank[a.position] || 9) - (rank[b.position] || 9);
+  });
+}
+
+function getApprovalRuleHint(person) {
+  if (!person) return '';
+  if (person.position === 'PHT') {
+    return 'Nhiệm vụ của Phó Hiệu trưởng do Hiệu trưởng duyệt (có thể chọn người duyệt phù hợp).';
+  }
+  if (person.position === 'TT') {
+    return 'Nhiệm vụ của Tổ trưởng do Phó Hiệu trưởng duyệt (có thể chọn người duyệt phù hợp).';
+  }
+  if (person.position === 'HT') {
+    return 'Hiệu trưởng phụ trách điều hành chung và phê duyệt toàn trường.';
+  }
+  return 'Nhiệm vụ chuyên môn của giáo viên / viên chức mặc định gửi Tổ trưởng duyệt (có thể chọn lại người duyệt).';
+}
+
+function getApproverColumnTitle(person) {
+  if (!person) return 'TỔ TRƯỞNG XÁC NHẬN';
+  if (person.position === 'TT') return 'PHÓ HIỆU TRƯỞNG XÁC NHẬN';
+  if (person.position === 'PHT') return 'HIỆU TRƯỞNG XÁC NHẬN';
+  return 'TỔ TRƯỞNG XÁC NHẬN';
+}
+
+function getRegistrationStatus(cfg) {
+// ... existing code ...
+// ============================================================================
+// 3. LOGO TRƯỜNG TH&THCS VĨNH GIA 2 (SVG CHUẨN MẪU CHÍNH THỨC + TÙY CHỌN ẢNH UPLOAD)
+// ============================================================================
+
+function SchoolLogo({ customLogo, className = 'w-12 h-12' }) {
+  if (customLogo) {
+    return (
+      <img
+        src={customLogo}
+        alt="Logo Trường TH&THCS Vĩnh Gia 2"
+        className={`${className} rounded-full object-contain bg-white shadow-sm border border-sky-100`}
+      />
+    );
+  }
+
+  // Các cánh bông lúa vàng đối xứng hai bên dòng chữ AN GIANG
+  const leftLeaves = [
+    { x: 35, y: 151, a: -18 },
+    { x: 39, y: 161, a: -27 },
+    { x: 44, y: 170, a: -36 },
+    { x: 51, y: 179, a: -45 },
+    { x: 59, y: 187, a: -54 },
+    { x: 68, y: 194, a: -63 },
+    { x: 77, y: 199, a: -71 },
+  ];
+
+  return (
+    <svg
+      viewBox="0 0 240 240"
+      className={`${className} shrink-0 drop-shadow-sm`}
+      xmlns="http://www.w3.org/2000/svg"
+    >
+      <defs>
+        <path id="vg2OfficialTopArc" d="M 30.5,136 A 91,91 0 1,1 209.5,136" />
+        <path id="vg2OfficialBottomArc" d="M 52,188 A 96,96 0 0,0 188,188" />
+        <clipPath id="vg2OfficialInnerClip">
+          <circle cx="120" cy="120" r="76" />
+        </clipPath>
+      </defs>
+
+      {/* Vòng tròn viền đôi xanh dương chuẩn mẫu */}
+      <circle cx="120" cy="120" r="117" fill="#0B4A8B" />
+      <circle cx="120" cy="120" r="114.5" fill="#FFFFFF" />
+      <circle cx="120" cy="120" r="112" fill="#0B4A8B" />
+      <circle cx="120" cy="120" r="109.5" fill="#FFFFFF" />
+
+      {/* Nền tròn xanh dương bên trong */}
+      <circle cx="120" cy="120" r="76" fill="#005293" />
+
+      {/* Họa tiết bên trong biểu trưng */}
+      <g clipPath="url(#vg2OfficialInnerClip)">
+        <circle cx="120" cy="120" r="76" fill="#005293" />
+
+        {/* Cây xanh bên trái (tán lớn + thân cành trắng hình chữ Y) */}
+        <circle cx="77" cy="80" r="24" fill="#77A730" />
+        <path
+          d="M 73,115 L 75,92 L 66,77 L 70,76 L 77,88 L 83,75 L 87,77 L 79,92 L 80,115 Z"
+          fill="#FFFFFF"
+        />
+
+        {/* Cây xanh bên phải (tán nhỏ hơn + thân cành trắng hình chữ Y) */}
+        <circle cx="167" cy="95" r="21" fill="#77A730" />
+        <path
+          d="M 164,132 L 165,108 L 157,96 L 160,95 L 167,104 L 174,95 L 177,97 L 169,108 L 170,132 Z"
+          fill="#FFFFFF"
+        />
+
+        {/* Thân ngôi trường màu trắng */}
+        <polygon
+          points="76,101 120,68 164,101 164,149 76,149"
+          fill="#FFFFFF"
+          stroke="#0B4A8B"
+          strokeWidth="2.4"
+        />
+
+        {/* Mái trường chữ A viền xanh đậm nhô ra hai bên */}
+        <polygon
+          points="56,104 120,57 184,104 177,111 120,69 63,111"
+          fill="#FFFFFF"
+          stroke="#0B4A8B"
+          strokeWidth="3.2"
+          strokeLinejoin="round"
+        />
+
+        {/* Ô cửa sổ 4 cánh dưới đỉnh mái */}
+        <rect x="111.5" y="79" width="17" height="16" rx="1" fill="#0B4A8B" />
+        <line x1="120" y1="79" x2="120" y2="95" stroke="#FFFFFF" strokeWidth="1.8" />
+        <line x1="111.5" y1="87" x2="128.5" y2="87" stroke="#FFFFFF" strokeWidth="1.8" />
+
+        {/* Biểu tượng chữ VG đỏ cách điệu góc cạnh */}
+        <polygon
+          points="86,104 97.5,104 109.5,130.5 121.5,104 131.5,104 114,139.5 104,139.5"
+          fill="#CC0000"
+        />
+        <path
+          d="M 157,104 L 135,104 L 122,139.5 L 145,139.5 L 153,118.5 L 137.5,118.5 L 135,125 L 142.5,125 L 139.5,132.5 L 131.5,132.5 L 139.5,111 L 154.5,111 Z"
+          fill="#CC0000"
+        />
+
+        {/* Quyển sách mở 3 lớp trang đỏ đối xứng */}
+        <path d="M 65,132 Q 95,128 119,155 Q 94,140 68,140 Z" fill="#CC0000" />
+        <path d="M 55,142 Q 89,138 119,161 Q 88,149 59,151 Z" fill="#CC0000" />
+        <path d="M 46,153 Q 84,148 119,167 Q 84,159 52,163 Z" fill="#CC0000" />
+
+        <path d="M 175,132 Q 145,128 121,155 Q 146,140 172,140 Z" fill="#CC0000" />
+        <path d="M 185,142 Q 151,138 121,161 Q 152,149 181,151 Z" fill="#CC0000" />
+        <path d="M 194,153 Q 156,148 121,167 Q 156,159 188,163 Z" fill="#CC0000" />
+
+        {/* Cánh đồng / đồi xanh cong đối xứng bên dưới quyển sách */}
+        <path
+          d="M 40,168 Q 84,151 120,175 Q 156,151 200,168 L 200,210 L 40,210 Z"
+          fill="#6AA32E"
+          stroke="#FFFFFF"
+          strokeWidth="3.5"
+        />
+      </g>
+
+      {/* Hai nhánh bông lúa vàng đối xứng ôm phía dưới */}
+      {leftLeaves.map((lf, idx) => (
+        <g key={`l-${idx}`} transform={`translate(${lf.x},${lf.y}) rotate(${lf.a})`}>
+          <ellipse cx="-2.2" cy="-5" rx="2.6" ry="6.2" fill="#F2B705" transform="rotate(-24)" />
+          <ellipse cx="3.2" cy="-1.5" rx="2.5" ry="6" fill="#F2B705" transform="rotate(30)" />
+        </g>
+      ))}
+      {leftLeaves.map((lf, idx) => (
+        <g key={`r-${idx}`} transform={`translate(${240 - lf.x},${lf.y}) rotate(${-lf.a})`}>
+          <ellipse cx="2.2" cy="-5" rx="2.6" ry="6.2" fill="#F2B705" transform="rotate(24)" />
+          <ellipse cx="-3.2" cy="-1.5" rx="2.5" ry="6" fill="#F2B705" transform="rotate(-30)" />
+        </g>
+      ))}
+
+      {/* Chữ vòng trên chuẩn xanh đậm */}
+      <text
+        fill="#073763"
+        fontSize="12.2"
+        fontWeight="900"
+        fontFamily="Arial, Helvetica, sans-serif"
+        letterSpacing="0.35"
+      >
+        <textPath href="#vg2OfficialTopArc" startOffset="50%" textAnchor="middle">
+          TRƯỜNG TIỂU HỌC VÀ TRUNG HỌC CƠ SỞ VĨNH GIA 2
+        </textPath>
+      </text>
+
+      {/* Chữ AN GIANG màu đỏ phía dưới */}
+      <text
+        fill="#CC0000"
+        fontSize="17.5"
+        fontWeight="900"
+        fontFamily="Arial, Helvetica, sans-serif"
+        letterSpacing="1.6"
+      >
+        <textPath href="#vg2OfficialBottomArc" startOffset="50%" textAnchor="middle">
+          AN GIANG
+        </textPath>
+      </text>
+    </svg>
+  );
+}
+
+// ============================================================================
+// 4. XUẤT FILE WORD (.DOC) CHUẨN THỂ THỨC HÀNH CHÍNH
+// ============================================================================
+
+function generateWordHtml({ person, quarterLabel, tasks, signedRecord, staffList = [] }) {
+  const selfCount = tasks.filter((t) => t.source !== 'ASSIGNED').length;
+  const assignedCount = tasks.filter((t) => t.source === 'ASSIGNED').length;
+  const totalCoeff = tasks
+    .reduce((sum, t) => sum + (Number(t.difficultyCoeff) || 1.0), 0)
+    .toFixed(1)
+    .replace('.', ',');
+  const groupLabel = JOB_GROUPS[person.group]?.label || '';
+  const posFull = POSITION_FULL_NAMES[person.position] || person.position;
+  const approverColTitle = getApproverColumnTitle(person);
+
+  const rowsHtml =
+    tasks.length === 0
+      ? `<tr><td colspan="7" style="text-align:center;font-style:italic;padding:12px;">Chưa có nhiệm vụ nào trong kỳ này.</td></tr>`
+      : tasks
+          .map((t, i) => {
+            const diffInfo = getDifficultyInfo(t.difficultyCoeff);
+            const approverObj = staffList.find((s) => s.id === t.approverId);
+            const approvalText =
+              t.approvalStatus === 'APPROVED'
+                ? `Đã duyệt (${escapeHtml(t.approvedByName || approverObj?.name || '')})`
+                : t.approvalStatus === 'REJECTED'
+                ? `Cần chỉnh sửa (${escapeHtml(t.approvalNote || '')})`
+                : approverObj
+                ? `Chờ duyệt: ${escapeHtml(approverObj.name)} (${escapeHtml(approverObj.position)})`
+                : 'Chờ duyệt';
+
+            const sourceTag =
+              t.source === 'ASSIGNED'
+                ? `<div style="font-size:10pt;color:#6d28d9;font-style:italic;margin-top:2px;">[Được giao thêm${t.assignedByName ? `: ${escapeHtml(t.assignedByName)}` : ''}]</div>`
+                : '';
+            const linksHtml =
+              (t.evidenceLinks || []).length > 0
+                ? `<div style="margin-top:4px;font-size:10pt;"><b>Link minh chứng:</b> ${(t.evidenceLinks || [])
+                    .map(
+                      (lk, idx) =>
+                        `<a href="${escapeHtml(lk)}" style="color:#0B4F8A;">Minh chứng ${idx + 1}</a>`
+                    )
+                    .join(', ')}</div>`
+                : '';
+            const imgsHtml =
+              (t.evidenceImages || []).length > 0
+                ? `<div style="margin-top:4px;">${(t.evidenceImages || [])
+                    .map(
+                      (img) =>
+                        `<img src="${img.dataUrl}" width="95" style="margin:2px;border:1px solid #cbd5e1;" />`
+                    )
+                    .join('')}</div>`
+                : '';
+
+            return `
+              <tr>
+                <td style="text-align:center;vertical-align:top;">${i + 1}</td>
+                <td style="vertical-align:top;">
+                  <b>${escapeHtml(t.title)}</b>
+                  <div style="font-size:10pt;color:#0B4F8A;margin-top:2px;"><b>Hệ số quy đổi: ${diffInfo.display}</b> (${escapeHtml(diffInfo.label)})</div>
+                  <div style="font-size:9.5pt;color:#475569;margin-top:1px;">Trạng thái duyệt: ${approvalText}</div>
+                  ${sourceTag}
+                  ${t.deadline ? `<div style="font-size:10pt;color:#475569;margin-top:2px;">Hạn HT: ${escapeHtml(t.deadline)}</div>` : ''}
+                </td>
+                <td style="vertical-align:top;">${escapeHtml(t.quantity || '')}</td>
+                <td style="vertical-align:top;">${escapeHtml(t.quality || '')}</td>
+                <td style="text-align:center;vertical-align:top;">
+                  <b>${t.progress ?? 0}%</b><br/>
+                  <span style="font-size:10pt;">Tự chấm: ${t.selfScore ?? 0}/100</span>
+                </td>
+                <td style="vertical-align:top;">
+                  <div><b>Mức độ:</b> ${escapeHtml(t.completionLevel || 'Đang thực hiện')}</div>
+                  ${t.managementResult ? `<div style="margin-top:3px;">${escapeHtml(t.managementResult)}</div>` : ''}
+                  ${linksHtml}
+                  ${imgsHtml}
+                </td>
+                <td style="text-align:center;vertical-align:top;font-size:10.5pt;">${escapeHtml(t.updatedAt || formatDateVN())}</td>
+              </tr>
+            `;
+          })
+          .join('');
+
+// ... existing code ...
+      <div style="text-align:center;margin:14px 0 6px 0;">
+        <div style="font-size:14pt;font-weight:bold;">BẢNG ĐĂNG KÝ NHIỆM VỤ ${escapeHtml(quarterLabel.toUpperCase())}</div>
+        <div style="font-style:italic;font-size:11pt;">(Kèm theo ${escapeHtml(APP_TITLE)} theo Vị trí việc làm)</div>
+      </div>
+
+      <div style="margin:10px 0;font-size:11.5pt;">
+        <div><b>Họ và tên viên chức:</b> ${escapeHtml(person.name)} &nbsp;&nbsp;|&nbsp;&nbsp; <b>Tổ chuyên môn / Bộ phận:</b> ${escapeHtml(person.team || '')}</div>
+        <div><b>Chức danh / Vị trí việc làm:</b> ${escapeHtml(person.position)} (${escapeHtml(posFull)}) &nbsp;&nbsp;|&nbsp;&nbsp; <b>Nhóm vị trí:</b> ${escapeHtml(groupLabel)}</div>
+        <div><b>Kỳ thực hiện:</b> ${escapeHtml(quarterLabel)} &nbsp;&nbsp;|&nbsp;&nbsp; <b>Tổng số nhiệm vụ:</b> ${tasks.length} (Tự đăng ký: ${selfCount}, Được giao thêm: ${assignedCount}) &nbsp;&nbsp;|&nbsp;&nbsp; <b>Tổng hệ số quy đổi:</b> ${totalCoeff}</div>
+      </div>
+// ... existing code ...
+          <td>
+            <div style="font-weight:bold;">${escapeHtml(approverColTitle)}</div>
+            <div style="font-style:italic;font-size:10.5pt;">(Ký số, ghi rõ họ tên)</div>
+            ${leaderSignBox}
+          </td>
+// ... existing code ...
+  // --- State giao diện & điều hướng ---
+  const [selectedQuarter, setSelectedQuarter] = useState('Q2_2027');
+  const [activeTab, setActiveTab] = useState('REGISTER'); // DASHBOARD | REGISTER | MY_TASKS | APPROVALS | TEAM_MEMBERS | LOOKUP | STAFF
+  const [toast, setToast] = useState(null);
+
+  // --- State bộ lọc & tra cứu ---
+  const [lookupQuery, setLookupQuery] = useState('');
+  const [lookupTeamFilter, setLookupTeamFilter] = useState('ALL');
+  const [lookupGroupFilter, setLookupGroupFilter] = useState('ALL');
+  const [selectedLookupId, setSelectedLookupId] = useState('');
+  const [staffSearch, setStaffSearch] = useState('');
+  const [staffTeamFilter, setStaffTeamFilter] = useState('ALL');
+  const [staffGroupFilter, setStaffGroupFilter] = useState('ALL');
+  const [approvalScope, setApprovalScope] = useState('MINE'); // MINE | ALL
+  const [approvalStatusFilter, setApprovalStatusFilter] = useState('ALL'); // ALL | PENDING | APPROVED | REJECTED
+  const [approvalSearch, setApprovalSearch] = useState('');
+  const [approvalNotes, setApprovalNotes] = useState({});
+
+  // --- State các Modal ---
+  const [showRegConfigModal, setShowRegConfigModal] = useState(false);
+  const [showCloudModal, setShowCloudModal] = useState(false);
+  const [showBulkImportModal, setShowBulkImportModal] = useState(false);
+  const [staffModalState, setStaffModalState] = useState(null); // { mode: 'ADD' | 'EDIT', member?: {} }
+  const [assignModalTarget, setAssignModalTarget] = useState(null); // member or null
+  const [progressTaskModal, setProgressTaskModal] = useState(null); // task object
+  const [wordPreviewPersonId, setWordPreviewPersonId] = useState(null);
+  const [signModalState, setSignModalState] = useState(null); // { mode: 'SELF' | 'LEADER', personId, quarterId }
+  const [confirmDeleteState, setConfirmDeleteState] = useState(null); // { title, message, onConfirm }
+
+  // --- Form đăng ký nhiệm vụ trực tiếp trong tab REGISTER ---
+  const [regTitle, setRegTitle] = useState('');
+  const [regQuantity, setRegQuantity] = useState('');
+  const [regQuality, setRegQuality] = useState('');
+  const [regDeadline, setRegDeadline] = useState('');
+  const [regDifficulty, setRegDifficulty] = useState(1.0);
+  const [regApproverId, setRegApproverId] = useState('');
+
+  // Cập nhật tiêu đề trình duyệt theo tên app mới
+  useEffect(() => {
+    document.title = `${APP_TITLE} - Trường TH&THCS Vĩnh Gia 2`;
+  }, []);
+
+  // --- Persist sang localStorage ---
+// ... existing code ...
+  // --- Các giá trị tính toán (tất cả useMemo đặt trước return) ---
+  const currentUser = useMemo(
+    () => staff.find((s) => s.id === currentUserId) || null,
+    [staff, currentUserId]
+  );
+
+  // Tự động chọn sẵn người duyệt mặc định theo cấp bậc khi đổi tài khoản đăng nhập
+  const eligibleApproversForMe = useMemo(
+    () => getEligibleApprovers(currentUser, staff),
+    [currentUser, staff]
+  );
+
+  const defaultApproverIdForMe = useMemo(
+    () => getDefaultApproverId(currentUser, staff),
+    [currentUser, staff]
+  );
+
+  useEffect(() => {
+    if (currentUser) {
+      setRegApproverId(defaultApproverIdForMe);
+    }
+  }, [currentUser?.id, defaultApproverIdForMe]);
+
+  const currentQuarterObj = useMemo(
+// ... existing code ...
+  const myTeamMembers = useMemo(() => {
+    if (!currentUser) return [];
+    return staff.filter((s) => s.team === currentUser.team);
+  }, [staff, currentUser]);
+
+  // Danh sách nhiệm vụ cần duyệt của người dùng hiện tại (theo cấp bậc hoặc được chọn làm người duyệt)
+  const approvalQueueTasks = useMemo(() => {
+    if (!currentUser) return [];
+    const q = removeAccents(approvalSearch.trim());
+    return quarterTasks.filter((t) => {
+      const owner = staff.find((s) => s.id === t.assigneeId);
+      const effectiveApproverId = t.approverId || getDefaultApproverId(owner, staff);
+      if (approvalScope === 'MINE' && effectiveApproverId !== currentUser.id) return false;
+      const st = t.approvalStatus || 'PENDING';
+      if (approvalStatusFilter !== 'ALL' && st !== approvalStatusFilter) return false;
+      if (q) {
+        const hay = removeAccents(
+          `${owner?.name || ''} ${owner?.team || ''} ${owner?.position || ''} ${t.title}`
+        );
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    });
+  }, [quarterTasks, staff, currentUser, approvalScope, approvalStatusFilter, approvalSearch]);
+
+  const myPendingApprovalCount = useMemo(() => {
+    if (!currentUser) return 0;
+    return quarterTasks.filter((t) => {
+      const owner = staff.find((s) => s.id === t.assigneeId);
+      const effectiveApproverId = t.approverId || getDefaultApproverId(owner, staff);
+      return effectiveApproverId === currentUser.id && (t.approvalStatus || 'PENDING') === 'PENDING';
+    }).length;
+  }, [quarterTasks, staff, currentUser]);
+
+  const filteredLookupStaff = useMemo(() => {
+// ... existing code ...
+  const handleSelfRegisterTask = (e) => {
+    e.preventDefault();
+    if (!currentUser) return;
+    if (!currentRegStatus.open) {
+      showToast('Kỳ này đã khóa thời gian đăng ký nhiệm vụ!', 'error');
+      return;
+    }
+    if (!regTitle.trim() || !regQuantity.trim() || !regQuality.trim()) {
+      showToast('Vui lòng nhập đầy đủ Đầu công việc, Số lượng và Chất lượng!', 'error');
+      return;
+    }
+    const chosenApproverId = regApproverId || defaultApproverIdForMe;
+    const newTask = {
+      id: `tk-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+      quarter: selectedQuarter,
+      assigneeId: currentUser.id,
+      source: 'SELF',
+      assignedByName: '',
+      title: regTitle.trim(),
+      quantity: regQuantity.trim(),
+      quality: regQuality.trim(),
+      difficultyCoeff: Number(regDifficulty) || 1.0,
+      approverId: chosenApproverId,
+      approvalStatus: 'PENDING',
+      approvedByName: '',
+      approvedAt: '',
+      approvalNote: '',
+      deadline: regDeadline,
+      progress: 0,
+      selfScore: 0,
+      completionLevel: 'Đang thực hiện',
+      managementResult: '',
+      evidenceLinks: [],
+      evidenceImages: [],
+      updatedAt: formatDateVN(new Date()),
+    };
+    setTasks((prev) => [newTask, ...prev]);
+    setRegTitle('');
+    setRegQuantity('');
+    setRegQuality('');
+    setRegDeadline('');
+    setRegDifficulty(1.0);
+    showToast('Đã đăng ký nhiệm vụ Quý và gửi tới người duyệt thành công!');
+  };
+
+  const handleAssignExtraTask = (payload) => {
+    if (!currentUser || !canAssignExtraTasks(currentUser)) return;
+    const newTask = {
+      id: `tk-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+      quarter: selectedQuarter,
+      assigneeId: payload.assigneeId,
+      source: 'ASSIGNED',
+      assignedByName: `${currentUser.name} (${currentUser.position})`,
+      title: payload.title,
+      quantity: payload.quantity,
+      quality: payload.quality,
+      difficultyCoeff: Number(payload.difficultyCoeff) || 1.0,
+      approverId: payload.approverId || currentUser.id,
+      approvalStatus: 'PENDING',
+      approvedByName: '',
+      approvedAt: '',
+      approvalNote: '',
+      deadline: payload.deadline,
+      progress: 0,
+      selfScore: 0,
+      completionLevel: 'Đang thực hiện',
+      managementResult: '',
+      evidenceLinks: [],
+      evidenceImages: [],
+      updatedAt: formatDateVN(new Date()),
+    };
+    setTasks((prev) => [newTask, ...prev]);
+    setAssignModalTarget(null);
+    showToast('Đã giao thêm nhiệm vụ cho viên chức thành công!');
+  };
+
+  const handleApproveTask = (task, status) => {
+    if (!currentUser) return;
+    const note = (approvalNotes[task.id] ?? task.approvalNote ?? '').trim();
+    handleUpdateTaskFields(task.id, {
+      approvalStatus: status,
+      approvedByName: `${currentUser.name} (${currentUser.position})`,
+      approvedAt: formatDateTimeVN(new Date()),
+      approvalNote: note,
+    });
+    showToast(
+      status === 'APPROVED'
+        ? 'Đã phê duyệt nhiệm vụ & sản phẩm thành công!'
+        : 'Đã gửi yêu cầu bổ sung/chỉnh sửa tới viên chức!'
+    );
+  };
+
+  const handleUpdateTaskFields = (taskId, patch) => {
+// ... existing code ...
+  const currentIsAdmin = isAdminUser(currentUser);
+  const currentCanAssign = canAssignExtraTasks(currentUser);
+  const currentCanApprove = canApproveTasks(currentUser);
+  const currentIsManagerOrAdmin = isManagerOrAdmin(currentUser);
+  const currentIsTeamLeader = currentUser?.position === 'TT';
+
+  const previewPerson = wordPreviewPersonId
+    ? staff.find((s) => s.id === wordPreviewPersonId) || null
+    : null;
+  const previewTasks = previewPerson
+    ? quarterTasks.filter((t) => t.assigneeId === previewPerson.id)
+    : [];
+  const previewDocRecord = previewPerson
+    ? signedDocs[`${selectedQuarter}__${previewPerson.id}`] || null
+    : null;
+
+  // Quyền ký xác nhận trên bản Word theo đúng phân cấp duyệt:
+  // GV/NV -> Tổ trưởng cùng tổ; Tổ trưởng -> Phó Hiệu trưởng; Phó Hiệu trưởng -> Hiệu trưởng (hoặc người được chọn duyệt)
+  const canSignAsApproverOnPreview = useMemo(() => {
+    if (!currentUser || !previewPerson) return false;
+    if (previewPerson.position === 'TT') {
+      return currentUser.position === 'PHT' || currentUser.position === 'HT' || currentUser.role === 'SUPER_ADMIN';
+    }
+    if (previewPerson.position === 'PHT') {
+      return currentUser.position === 'HT' || currentUser.role === 'SUPER_ADMIN';
+    }
+    if (currentUser.position === 'TT' && previewPerson.team === currentUser.team) return true;
+    return previewTasks.some((t) => t.approverId === currentUser.id);
+  }, [currentUser, previewPerson, previewTasks]);
+
+  const myDocRecord = currentUser
+    ? signedDocs[`${selectedQuarter}__${currentUser.id}`] || null
+    : null;
+
+  const navItems = useMemo(() => {
+    if (!currentUser) return [];
+    const items = [];
+    if (currentIsManagerOrAdmin) {
+      items.push({ id: 'DASHBOARD', label: 'Tổng quan', icon: BarChart3 });
+    }
+    items.push({ id: 'REGISTER', label: 'Đăng ký nhiệm vụ', icon: PlusCircle });
+    items.push({ id: 'MY_TASKS', label: 'Nhiệm vụ của tôi', icon: ClipboardList });
+    if (currentCanApprove || currentIsAdmin) {
+      items.push({
+        id: 'APPROVALS',
+        label: 'Duyệt sản phẩm',
+        icon: ClipboardCheck,
+        badge: myPendingApprovalCount,
+      });
+    }
+    if (currentIsTeamLeader) {
+      items.push({
+        id: 'TEAM_MEMBERS',
+        label: `Tổ viên (${currentUser.team})`,
+        icon: UserCheck,
+      });
+    }
+    if (currentIsManagerOrAdmin) {
+      items.push({ id: 'LOOKUP', label: 'Tra cứu & Theo dõi Cá nhân', icon: Search });
+    }
+    if (currentIsAdmin) {
+      items.push({ id: 'STAFF', label: 'Nhân sự & Vị trí', icon: Users });
+    }
+    return items;
+  }, [
+    currentUser,
+    currentIsAdmin,
+    currentIsManagerOrAdmin,
+    currentIsTeamLeader,
+    currentCanApprove,
+    myPendingApprovalCount,
+  ]);
+
+  const templatesForCurrentUser = currentUser
+// ... existing code ...
+      {/* HEADER TƯƠI SÁNG CHUẨN SAAS */}
+      <header className="sticky top-0 z-40 bg-white/95 backdrop-blur border-b border-slate-200/80 shadow-xs">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex items-center justify-between gap-3 flex-wrap">
+          <div className="flex items-center gap-3 min-w-0">
+            <SchoolLogo customLogo={customLogo} className="w-11 h-11 sm:w-12 sm:h-12" />
+            <div className="min-w-0">
+              <div className="flex items-center gap-2 flex-wrap">
+                <h1 className="text-base sm:text-lg font-extrabold text-[#0B4F8A] tracking-tight truncate">
+                  {APP_TITLE}
+                </h1>
+                <span className="hidden lg:inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-bold bg-sky-100 text-[#0B4F8A]">
+                  TH&amp;THCS Vĩnh Gia 2
+                </span>
+              </div>
+              <p className="text-[11px] sm:text-xs text-slate-500 font-medium truncate">
+                UBND Xã Vĩnh Gia • Hệ thống đăng ký, hệ số quy đổi, duyệt sản phẩm &amp; lưu hồ sơ ký số
+              </p>
+            </div>
+          </div>
+// ... existing code ...
+                <button
+                  key={item.id}
+                  onClick={() => setActiveTab(item.id)}
+                  className={`inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-bold whitespace-nowrap transition-all ${
+                    active
+                      ? 'bg-[#0B4F8A] text-white shadow-sm'
+                      : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
+                  }`}
+                >
+                  <Icon className="w-4 h-4" />
+                  <span>{item.label}</span>
+                  {item.badge > 0 && (
+                    <span
+                      className={`px-1.5 py-0.5 rounded-full text-[10px] font-extrabold ${
+                        active ? 'bg-white text-[#0B4F8A]' : 'bg-rose-500 text-white'
+                      }`}
+                    >
+                      {item.badge}
+                    </span>
+                  )}
+                </button>
+              );
+            })}
+          </nav>
+// ... existing code ...
+                    <div>
+                      <label className="block text-xs font-bold text-slate-700 mb-1">
+                        Chất lượng (Yêu cầu / Chỉ tiêu đạt được) *
+                      </label>
+                      <textarea
+                        rows={2}
+                        disabled={!currentRegStatus.open}
+                        value={regQuality}
+                        onChange={(e) => setRegQuality(e.target.value)}
+                        placeholder="VD: Đảm bảo chuẩn kiến thức, đúng tiến độ, đạt loại Tốt trở lên..."
+                        className="w-full px-3 py-2 rounded-xl border border-slate-300 focus:border-[#0B4F8A] disabled:bg-slate-100 text-xs outline-none"
+                      />
+                    </div>
+
+                    {/* Chọn hệ số quy đổi nhiệm vụ: Khó 2,0 | Vừa 1,5 | Bình thường 1,0 */}
+                    <div>
+                      <label className="block text-xs font-bold text-slate-700 mb-1.5 flex items-center gap-1.5">
+                        <Award className="w-3.5 h-3.5 text-[#0B4F8A]" />
+                        Hệ số quy đổi nhiệm vụ *
+                      </label>
+                      <div className="grid grid-cols-3 gap-2">
+                        {DIFFICULTY_LEVELS.map((lvl) => {
+                          const selected = Math.abs(Number(regDifficulty) - lvl.value) < 0.01;
+                          return (
+                            <button
+                              key={lvl.value}
+                              type="button"
+                              disabled={!currentRegStatus.open}
+                              onClick={() => setRegDifficulty(lvl.value)}
+                              className={`p-2.5 rounded-xl border text-center transition-all disabled:opacity-60 ${
+                                selected
+                                  ? lvl.activeClass
+                                  : 'bg-white border-slate-200 text-slate-600 hover:bg-slate-50'
+                              }`}
+                            >
+                              <div className="text-sm font-extrabold">{lvl.display}</div>
+                              <div className="text-[11px] font-bold leading-tight mt-0.5">
+                                {lvl.label}
+                              </div>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+
+                    {/* Chọn người duyệt nhiệm vụ & sản phẩm theo phân cấp */}
+                    <div>
+                      <label className="block text-xs font-bold text-slate-700 mb-1 flex items-center gap-1.5">
+                        <UserCheck className="w-3.5 h-3.5 text-emerald-600" />
+                        Người duyệt nhiệm vụ &amp; sản phẩm *
+                      </label>
+                      <select
+                        disabled={!currentRegStatus.open}
+                        value={regApproverId}
+                        onChange={(e) => setRegApproverId(e.target.value)}
+                        className="w-full px-3 py-2 rounded-xl border border-slate-300 focus:border-[#0B4F8A] disabled:bg-slate-100 text-xs font-semibold outline-none bg-white"
+                      >
+                        {eligibleApproversForMe.map((ap) => (
+                          <option key={ap.id} value={ap.id}>
+                            {ap.name} – {POSITION_FULL_NAMES[ap.position] || ap.position} ({ap.team})
+                            {ap.id === defaultApproverIdForMe ? ' ★ Mặc định' : ''}
+                          </option>
+                        ))}
+                      </select>
+                      <p className="text-[11px] text-slate-500 mt-1 leading-snug">
+                        {getApprovalRuleHint(currentUser)}
+                      </p>
+                    </div>
+
+                    <button
+                      type="submit"
+                      disabled={!currentRegStatus.open}
+                      className="w-full py-2.5 rounded-xl bg-[#0B4F8A] hover:bg-[#083B69] disabled:opacity-50 text-white text-xs font-extrabold flex items-center justify-center gap-2 shadow-sm transition-colors"
+                    >
+                      <Plus className="w-4 h-4" />
+                      Lưu đăng ký nhiệm vụ vào {currentQuarterObj.short}
+                    </button>
+                  </form>
+                </div>
+              </div>
+            </div>
+// ... existing code ...
+                    <button
+                      onClick={() =>
+                        downloadWordDoc({
+                          person: currentUser,
+                          quarterId: selectedQuarter,
+                          quarterLabel: currentQuarterObj.label,
+                          tasks: myQuarterTasks,
+                          signedRecord: myDocRecord,
+                          staffList: staff,
+                        })
+                      }
+                      className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold"
+                    >
+                      <Download className="w-3.5 h-3.5" />
+                      Xuất Word (.doc)
+                    </button>
+// ... existing code ...
+                    myQuarterTasks.map((t, idx) => {
+                      const diffInfo = getDifficultyInfo(t.difficultyCoeff);
+                      const approverObj = staff.find(
+                        (s) => s.id === (t.approverId || defaultApproverIdForMe)
+                      );
+                      const apStatus = t.approvalStatus || 'PENDING';
+                      return (
+                        <div key={t.id} className="p-4 hover:bg-slate-50/70 transition-colors">
+                          <div className="flex items-start justify-between gap-3">
+                            <div className="space-y-1 min-w-0">
+                              <div className="flex items-center gap-2 flex-wrap">
+                                <span className="w-5 h-5 rounded-full bg-sky-100 text-[#0B4F8A] text-[11px] font-extrabold inline-flex items-center justify-center">
+                                  {idx + 1}
+                                </span>
+                                <span
+                                  className={`px-2 py-0.5 rounded-full text-[10px] font-extrabold border ${diffInfo.badgeClass}`}
+                                >
+                                  Hệ số {diffInfo.display} ({diffInfo.label})
+                                </span>
+                                {apStatus === 'APPROVED' ? (
+                                  <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-700">
+                                    ✓ Đã duyệt
+                                  </span>
+                                ) : apStatus === 'REJECTED' ? (
+                                  <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-100 text-rose-700">
+                                    ! Cần chỉnh sửa
+                                  </span>
+                                ) : (
+                                  <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800">
+                                    ⏳ Chờ duyệt
+                                  </span>
+                                )}
+                                {t.source === 'ASSIGNED' ? (
+                                  <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-violet-100 text-violet-700">
+                                    Được giao thêm ({t.assignedByName})
+                                  </span>
+                                ) : (
+                                  <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-sky-50 text-[#0B4F8A] border border-sky-200">
+                                    Tự đăng ký
+                                  </span>
+                                )}
+                                <span className="text-[11px] text-slate-400">
+                                  Cập nhật: {t.updatedAt || formatDateVN()}
+                                </span>
+                              </div>
+                              <p className="text-sm font-bold text-slate-800">{t.title}</p>
+                              <div className="grid grid-cols-1 sm:grid-cols-2 gap-1 text-xs text-slate-600">
+                                <p>
+                                  <strong>Số lượng:</strong> {t.quantity}
+                                </p>
+                                <p>
+                                  <strong>Chất lượng:</strong> {t.quality}
+                                </p>
+                              </div>
+                              <p className="text-[11px] text-slate-500">
+                                <strong>Người duyệt:</strong>{' '}
+                                {approverObj
+                                  ? `${approverObj.name} (${POSITION_FULL_NAMES[approverObj.position] || approverObj.position})`
+                                  : 'Chưa chọn'}
+                                {t.approvalNote ? ` • Nhận xét: "${t.approvalNote}"` : ''}
+                              </p>
+                            </div>
+
+                            <div className="flex items-center gap-1 shrink-0">
+                              <button
+                                onClick={() => setProgressTaskModal(t)}
+                                className="px-2.5 py-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 text-xs font-bold"
+                              >
+                                Tiến độ ({t.progress}%)
+                              </button>
+                              {currentRegStatus.open && t.source !== 'ASSIGNED' && (
+                                <button
+                                  onClick={() => handleDeleteTask(t)}
+                                  className="p-1.5 rounded-lg text-rose-500 hover:bg-rose-50"
+                                  title="Xóa nhiệm vụ"
+                                >
+                                  <Trash2 className="w-4 h-4" />
+                                </button>
+                              )}
+                            </div>
+                          </div>
+                        </div>
+                      );
+                    })
+                  )}
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* ================= TAB 3: NHIỆM VỤ CỦA TÔI (THEO DÕI TIẾN ĐỘ & MINH CHỨNG) ================= */}
+// ... existing code ...
+            ) : (
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                {myQuarterTasks.map((task) => (
+                  <TaskProgressCard
+                    key={task.id}
+                    task={task}
+                    staffList={staff}
+                    onEditProgress={() => setProgressTaskModal(task)}
+                  />
+                ))}
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* ================= TAB MỚI: DUYỆT NHIỆM VỤ & SẢN PHẨM THEO CẤP BẬC ================= */}
+        {activeTab === 'APPROVALS' && (currentCanApprove || currentIsAdmin) && (
+          <div className="space-y-4">
+            <div className="bg-white rounded-2xl border border-slate-200 p-5 flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h2 className="text-base font-extrabold text-[#0B4F8A] flex items-center gap-2">
+                  <ClipboardCheck className="w-5 h-5" />
+                  Duyệt nhiệm vụ &amp; sản phẩm viên chức – {currentQuarterObj.label}
+                </h2>
+                <p className="text-xs text-slate-500 mt-0.5">
+                  Phân cấp duyệt: <strong>Giáo viên/Viên chức → Tổ trưởng duyệt</strong> •{' '}
+                  <strong>Tổ trưởng → Phó Hiệu trưởng duyệt</strong> •{' '}
+                  <strong>Phó Hiệu trưởng → Hiệu trưởng duyệt</strong>.
+                </p>
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  onClick={() => setApprovalScope('MINE')}
+                  className={`px-3.5 py-2 rounded-xl text-xs font-bold border transition-colors ${
+                    approvalScope === 'MINE'
+                      ? 'bg-[#0B4F8A] text-white border-[#0B4F8A]'
+                      : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-50'
+                  }`}
+                >
+                  Gửi cho tôi duyệt ({myPendingApprovalCount} chờ)
+                </button>
+                {(currentIsAdmin || currentUser.position === 'PHT') && (
+                  <button
+                    onClick={() => setApprovalScope('ALL')}
+                    className={`px-3.5 py-2 rounded-xl text-xs font-bold border transition-colors ${
+                      approvalScope === 'ALL'
+                        ? 'bg-[#0B4F8A] text-white border-[#0B4F8A]'
+                        : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-50'
+                    }`}
+                  >
+                    Tất cả toàn trường ({quarterTasks.length})
+                  </button>
+                )}
+              </div>
+            </div>
+
+            {/* Bộ lọc danh sách duyệt */}
+            <div className="bg-white rounded-2xl border border-slate-200 p-4 flex flex-wrap items-center gap-3">
+              <div className="relative flex-1 min-w-[220px]">
+                <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                <input
+                  type="text"
+                  value={approvalSearch}
+                  onChange={(e) => setApprovalSearch(e.target.value)}
+                  placeholder="Tìm theo tên viên chức, tổ, nội dung nhiệm vụ..."
+                  className="w-full pl-9 pr-3 py-2 rounded-xl border border-slate-300 text-xs outline-none focus:border-[#0B4F8A]"
+                />
+              </div>
+              <select
+                value={approvalStatusFilter}
+                onChange={(e) => setApprovalStatusFilter(e.target.value)}
+                className="px-3 py-2 rounded-xl border border-slate-300 text-xs font-semibold outline-none"
+              >
+                <option value="ALL">Tất cả trạng thái</option>
+                <option value="PENDING">⏳ Chờ duyệt</option>
+                <option value="APPROVED">✓ Đã duyệt</option>
+                <option value="REJECTED">! Yêu cầu chỉnh sửa</option>
+              </select>
+            </div>
+
+            {/* Danh sách phiếu chờ duyệt / đã duyệt */}
+            {approvalQueueTasks.length === 0 ? (
+              <div className="bg-white rounded-2xl border border-slate-200 p-10 text-center text-xs text-slate-400">
+                Không có nhiệm vụ / sản phẩm nào phù hợp với bộ lọc hiện tại.
+              </div>
+            ) : (
+              <div className="space-y-3">
+                {approvalQueueTasks.map((task) => {
+                  const owner = staff.find((s) => s.id === task.assigneeId);
+                  const effectiveApproverId = task.approverId || getDefaultApproverId(owner, staff);
+                  const approverObj = staff.find((s) => s.id === effectiveApproverId);
+                  const diffInfo = getDifficultyInfo(task.difficultyCoeff);
+                  const apStatus = task.approvalStatus || 'PENDING';
+                  const isMyApprovalTurn =
+                    effectiveApproverId === currentUser.id || currentUser.role === 'SUPER_ADMIN';
+                  const convertedScore = (
+                    (Number(task.selfScore) || 0) * (Number(task.difficultyCoeff) || 1.0)
+                  )
+                    .toFixed(1)
+                    .replace('.', ',');
+
+                  return (
+                    <div
+                      key={task.id}
+                      className="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs space-y-3"
+                    >
+                      <div className="flex flex-wrap items-start justify-between gap-3">
+                        <div className="space-y-1">
+                          <div className="flex items-center gap-2 flex-wrap">
+                            <span className="px-2.5 py-0.5 rounded-full bg-sky-50 text-[#0B4F8A] border border-sky-200 text-xs font-extrabold">
+                              {owner?.name || 'Viên chức'} ({owner?.position} – {owner?.team})
+                            </span>
+                            <span
+                              className={`px-2 py-0.5 rounded-full text-[11px] font-extrabold border ${diffInfo.badgeClass}`}
+                            >
+                              Hệ số {diffInfo.display} ({diffInfo.label})
+                            </span>
+                            {apStatus === 'APPROVED' ? (
+                              <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-700">
+                                ✓ Đã duyệt ({task.approvedByName})
+                              </span>
+                            ) : apStatus === 'REJECTED' ? (
+                              <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-rose-100 text-rose-700">
+                                ! Yêu cầu chỉnh sửa
+                              </span>
+                            ) : (
+                              <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-100 text-amber-800">
+                                ⏳ Chờ {approverObj?.name || 'cấp trên'} duyệt
+                              </span>
+                            )}
+                          </div>
+                          <h4 className="font-extrabold text-sm text-slate-800 pt-1">
+                            {task.title}
+                          </h4>
+                        </div>
+
+                        {owner && (
+                          <button
+                            onClick={() => setWordPreviewPersonId(owner.id)}
+                            className="shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-sky-50 hover:bg-sky-100 text-[#0B4F8A] border border-sky-200 text-xs font-bold"
+                          >
+                            <Eye className="w-3.5 h-3.5" />
+                            Xem bản Word &amp; Ký
+                          </button>
+                        )}
+                      </div>
+
+                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs bg-slate-50 p-3 rounded-xl text-slate-700">
+                        <p>
+                          <strong>Số lượng:</strong> {task.quantity}
+                        </p>
+                        <p>
+                          <strong>Chất lượng:</strong> {task.quality}
+                        </p>
+                        <p>
+                          <strong>Tiến độ / Quy đổi:</strong> {task.progress ?? 0}% • Tự chấm{' '}
+                          {task.selfScore ?? 0} × {diffInfo.display} ={' '}
+                          <strong className="text-[#0B4F8A]">{convertedScore} đ</strong>
+                        </p>
+                      </div>
+
+                      {task.managementResult && (
+                        <p className="text-xs text-slate-700 bg-amber-50/70 border border-amber-200/70 p-2.5 rounded-xl">
+                          <strong>Sản phẩm / Kết quả thực hiện ({task.completionLevel}):</strong>{' '}
+                          {task.managementResult}
+                        </p>
+                      )}
+
+                      {((task.evidenceLinks || []).length > 0 ||
+                        (task.evidenceImages || []).length > 0) && (
+                        <div className="flex flex-wrap items-center gap-2">
+                          {(task.evidenceLinks || []).map((lk, idx) => (
+                            <a
+                              key={idx}
+                              href={lk}
+                              target="_blank"
+                              rel="noreferrer"
+                              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-sky-50 text-[#0B4F8A] text-[11px] font-bold hover:underline"
+                            >
+                              <ExternalLink className="w-3 h-3" /> Minh chứng {idx + 1}
+                            </a>
+                          ))}
+                          {(task.evidenceImages || []).map((img, idx) => (
+                            <a key={idx} href={img.dataUrl} target="_blank" rel="noreferrer">
+                              <img
+                                src={img.dataUrl}
+                                alt={img.name}
+                                className="w-14 h-14 object-cover rounded-lg border border-slate-200"
+                              />
+                            </a>
+                          ))}
+                        </div>
+                      )}
+
+                      {isMyApprovalTurn && (
+                        <div className="pt-3 border-t border-slate-100 flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
+                          <input
+                            type="text"
+                            value={approvalNotes[task.id] ?? task.approvalNote ?? ''}
+                            onChange={(e) =>
+                              setApprovalNotes((prev) => ({ ...prev, [task.id]: e.target.value }))
+                            }
+                            placeholder="Nhập ý kiến nhận xét của người duyệt (tùy chọn)..."
+                            className="flex-1 px-3 py-2 rounded-xl border border-slate-300 text-xs outline-none focus:border-[#0B4F8A]"
+                          />
+                          <div className="flex items-center gap-2 shrink-0">
+                            <button
+                              onClick={() => handleApproveTask(task, 'REJECTED')}
+                              className="px-3.5 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-bold inline-flex items-center gap-1"
+                            >
+                              <XCircle className="w-3.5 h-3.5" />
+                              Yêu cầu sửa
+                            </button>
+                            <button
+                              onClick={() => handleApproveTask(task, 'APPROVED')}
+                              className="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold inline-flex items-center gap-1 shadow-xs"
+                            >
+                              <CheckCircle2 className="w-3.5 h-3.5" />
+                              Duyệt sản phẩm
+                            </button>
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* ================= TAB 4: TỔ VIÊN (DÀNH RIÊNG CHO TỔ TRƯỞNG) ================= */}
+// ... existing code ...
+                      <button
+                        onClick={() =>
+                          downloadWordDoc({
+                            person: selectedLookupPerson,
+                            quarterId: selectedQuarter,
+                            quarterLabel: currentQuarterObj.label,
+                            tasks: lookupPersonTasks,
+                            signedRecord:
+                              signedDocs[`${selectedQuarter}__${selectedLookupPerson.id}`],
+                            staffList: staff,
+                          })
+                        }
+                        className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold"
+                      >
+                        <Download className="w-3.5 h-3.5" />
+                        Tải Word (.doc)
+                      </button>
+// ... existing code ...
+                  ) : (
+                    <div className="space-y-3">
+                      {lookupPersonTasks.map((task) => (
+                        <TaskProgressCard
+                          key={task.id}
+                          task={task}
+                          staffList={staff}
+                          readOnly={selectedLookupPerson.id !== currentUser.id}
+                          onEditProgress={
+                            selectedLookupPerson.id === currentUser.id
+                              ? () => setProgressTaskModal(task)
+                              : null
+                          }
+                        />
+                      ))}
+                    </div>
+                  )}
+                </>
+              )}
+            </div>
+          </div>
+        )}
+// ... existing code ...
+      {/* 3. Modal Cập nhật Tiến độ, Tự chấm điểm & Minh chứng */}
+      {progressTaskModal && (
+        <UpdateProgressModal
+          task={progressTaskModal}
+          owner={staff.find((s) => s.id === progressTaskModal.assigneeId)}
+          staffList={staff}
+          onClose={() => setProgressTaskModal(null)}
+          onSave={(patch) => {
+            handleUpdateTaskFields(progressTaskModal.id, patch);
+            setProgressTaskModal(null);
+            showToast('Đã cập nhật tiến độ & kết quả thực hiện!');
+          }}
+        />
+      )}
+
+      {/* 4. Modal Xem trước bản Word + Tự đánh giá & Minh chứng trực tiếp */}
+      {previewPerson && (
+        <WordPreviewModal
+          person={previewPerson}
+          quarterId={selectedQuarter}
+          quarterLabel={currentQuarterObj.label}
+          tasks={previewTasks}
+          staffList={staff}
+          signedRecord={previewDocRecord}
+          canEditSelf={previewPerson.id === currentUser.id}
+          canLeaderSign={canSignAsApproverOnPreview}
+          onUpdateTask={handleUpdateTaskFields}
+          onDownloadWord={() =>
+            downloadWordDoc({
+              person: previewPerson,
+              quarterId: selectedQuarter,
+              quarterLabel: currentQuarterObj.label,
+              tasks: previewTasks,
+              signedRecord: previewDocRecord,
+              staffList: staff,
+            })
+          }
+          onOpenSelfSign={() =>
+            setSignModalState({
+              mode: 'SELF',
+              personId: previewPerson.id,
+              quarterId: selectedQuarter,
+            })
+          }
+          onOpenLeaderSign={() =>
+            setSignModalState({
+              mode: 'LEADER',
+              personId: previewPerson.id,
+              quarterId: selectedQuarter,
+            })
+          }
+          onClose={() => setWordPreviewPersonId(null)}
+        />
+      )}
+// ... existing code ...
+          <div className="space-y-1">
+            <p className="text-xs uppercase tracking-widest text-sky-200 font-bold">
+              UBND XÃ VĨNH GIA
+            </p>
+            <h1 className="text-xl font-extrabold leading-snug">
+              TRƯỜNG TH&amp;THCS VĨNH GIA 2
+            </h1>
+            <p className="text-xs text-sky-100 pt-1 leading-relaxed">
+              {APP_TITLE}
+            </p>
+          </div>
+          <div className="w-full pt-4 border-t border-white/20 text-[11px] text-sky-100 space-y-1">
+            <p>Quản trị chung: <strong>Huỳnh Trí Dũng</strong> (Hiệu trưởng)</p>
+            <p>Trợ lý quản trị: <strong>Nguyễn Văn Trường</strong> (Thư ký)</p>
+          </div>
+        </div>
+
+        {/* Cột phải: Form đăng nhập gọn gàng (không chọn nhanh tài khoản dùng thử) */}
+        <div className="md:col-span-7 p-8 sm:p-10 flex flex-col justify-center">
+          <div className="mb-6">
+            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-sky-50 text-[#0B4F8A] text-xs font-bold border border-sky-200">
+              <Shield className="w-3.5 h-3.5" />
+              Cổng đăng nhập Viên chức
+            </span>
+            <h2 className="text-xl sm:text-2xl font-extrabold text-slate-800 mt-3 leading-snug">
+              {APP_TITLE}
+            </h2>
+            <p className="text-xs text-slate-500 mt-1">
+              Vui lòng nhập tài khoản và mật khẩu do Quản trị nhà trường cấp để sử dụng hệ thống.
+            </p>
+          </div>
+// ... existing code ...
+function TaskProgressCard({ task, staffList = [], readOnly = false, onEditProgress }) {
+  const diffInfo = getDifficultyInfo(task.difficultyCoeff);
+  const owner = staffList.find((s) => s.id === task.assigneeId);
+  const effectiveApproverId = task.approverId || getDefaultApproverId(owner, staffList);
+  const approverObj = staffList.find((s) => s.id === effectiveApproverId);
+  const apStatus = task.approvalStatus || 'PENDING';
+  const convertedScore = (
+    (Number(task.selfScore) || 0) * (Number(task.difficultyCoeff) || 1.0)
+  )
+    .toFixed(1)
+    .replace('.', ',');
+
+  return (
+    <div className="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs space-y-3">
+      <div className="flex items-start justify-between gap-2">
+        <div className="space-y-1">
+          <div className="flex items-center gap-2 flex-wrap">
+            <span
+              className={`px-2 py-0.5 rounded-full text-[10px] font-extrabold border ${diffInfo.badgeClass}`}
+            >
+              Hệ số {diffInfo.display} ({diffInfo.label})
+            </span>
+            {apStatus === 'APPROVED' ? (
+              <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-700">
+                ✓ Đã duyệt ({task.approvedByName})
+              </span>
+            ) : apStatus === 'REJECTED' ? (
+              <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-100 text-rose-700">
+                ! Yêu cầu sửa
+              </span>
+            ) : (
+              <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800">
+                ⏳ Chờ {approverObj?.name || 'cấp trên'} duyệt
+              </span>
+            )}
+            {task.source === 'ASSIGNED' ? (
+              <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-violet-100 text-violet-700">
+                Được giao thêm ({task.assignedByName})
+              </span>
+            ) : (
+              <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-sky-50 text-[#0B4F8A] border border-sky-200">
+                Tự đăng ký
+              </span>
+            )}
+            <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
+              {task.completionLevel || 'Đang thực hiện'}
+            </span>
+            <span className="text-[11px] text-slate-400">
+              Cập nhật: {task.updatedAt || formatDateVN()}
+            </span>
+          </div>
+          <h4 className="font-extrabold text-sm text-slate-800 leading-snug">{task.title}</h4>
+          <p className="text-[11px] text-slate-500">
+            <strong>Người duyệt:</strong>{' '}
+            {approverObj
+              ? `${approverObj.name} (${POSITION_FULL_NAMES[approverObj.position] || approverObj.position})`
+              : 'Chưa chỉ định'}
+            {task.approvalNote ? ` • Nhận xét duyệt: "${task.approvalNote}"` : ''}
+          </p>
+        </div>
+        {!readOnly && onEditProgress && (
+          <button
+            onClick={onEditProgress}
+            className="shrink-0 px-3 py-1.5 rounded-xl bg-[#0B4F8A] hover:bg-[#083B69] text-white text-xs font-bold"
+          >
+            Cập nhật
+          </button>
+        )}
+      </div>
+
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs text-slate-600 bg-slate-50 p-3 rounded-xl">
+        <p>
+          <strong>Số lượng:</strong> {task.quantity}
+        </p>
+        <p>
+          <strong>Chất lượng:</strong> {task.quality}
+        </p>
+      </div>
+
+      <div className="grid grid-cols-2 gap-3">
+        <div>
+          <div className="flex justify-between text-xs mb-1">
+            <span className="text-slate-500 font-semibold">Tiến độ tự theo dõi</span>
+            <span className="font-extrabold text-[#0B4F8A]">{task.progress ?? 0}%</span>
+          </div>
+          <div className="h-2 bg-slate-100 rounded-full overflow-hidden">
+            <div
+              className="h-full bg-[#0B4F8A] rounded-full transition-all"
+              style={{ width: `${task.progress ?? 0}%` }}
+            />
+          </div>
+        </div>
+        <div>
+          <div className="flex justify-between text-xs mb-1">
+            <span className="text-slate-500 font-semibold">Tự chấm × HS {diffInfo.display}</span>
+            <span className="font-extrabold text-emerald-700">
+              {task.selfScore ?? 0} ({convertedScore} đ)
+            </span>
+          </div>
+          <div className="h-2 bg-slate-100 rounded-full overflow-hidden">
+            <div
+              className="h-full bg-emerald-500 rounded-full transition-all"
+              style={{ width: `${task.selfScore ?? 0}%` }}
+            />
+          </div>
+        </div>
+      </div>
+// ... existing code ...
+function AssignExtraTaskModal({ staff, currentUser, initialTarget, quarterLabel, onClose, onSave }) {
+  const assignableStaff = useMemo(() => {
+    if (currentUser.position === 'TT') {
+      return staff.filter((s) => s.team === currentUser.team);
+    }
+    return staff;
+  }, [staff, currentUser]);
+
+  const [assigneeId, setAssigneeId] = useState(
+    initialTarget?.id || assignableStaff[0]?.id || ''
+  );
+  const [title, setTitle] = useState('');
+  const [quantity, setQuantity] = useState('');
+  const [quality, setQuality] = useState('');
+  const [deadline, setDeadline] = useState('');
+  const [difficultyCoeff, setDifficultyCoeff] = useState(1.5);
+  const [approverId, setApproverId] = useState(currentUser.id);
+
+  const selectedAssignee = staff.find((s) => s.id === assigneeId);
+  const approverChoices = useMemo(
+    () => getEligibleApprovers(selectedAssignee, staff),
+    [selectedAssignee, staff]
+  );
+
+  const handleSubmit = (e) => {
+    e.preventDefault();
+    if (!assigneeId || !title.trim() || !quantity.trim() || !quality.trim()) return;
+    onSave({
+      assigneeId,
+      title: title.trim(),
+      quantity: quantity.trim(),
+      quality: quality.trim(),
+      deadline,
+      difficultyCoeff: Number(difficultyCoeff) || 1.0,
+      approverId: approverId || currentUser.id,
+    });
+  };
+
+  return (
+    <div className="fixed inset-0 z-[60] bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
+      <div className="bg-white rounded-2xl max-w-lg w-full shadow-2xl border border-slate-200 overflow-hidden my-auto">
+        <div className="px-5 py-4 bg-violet-700 text-white flex items-center justify-between">
+          <h3 className="font-bold text-sm flex items-center gap-2">
+            <Plus className="w-4 h-4" />
+            Giao thêm nhiệm vụ ngoài đăng ký – {quarterLabel}
+          </h3>
+          <button onClick={onClose} className="text-violet-200 hover:text-white">
+            <X className="w-5 h-5" />
+          </button>
+        </div>
+        <form onSubmit={handleSubmit} className="p-5 space-y-3 text-xs">
+          <div>
+            <label className="block font-bold text-slate-700 mb-1">Chọn viên chức nhận việc *</label>
+            <select
+              value={assigneeId}
+              onChange={(e) => setAssigneeId(e.target.value)}
+              className="w-full px-3 py-2 rounded-xl border border-slate-300 font-semibold outline-none"
+            >
+              {assignableStaff.map((s) => (
+                <option key={s.id} value={s.id}>
+                  {s.name} ({s.position} – {s.team})
+                </option>
+              ))}
+            </select>
+          </div>
+          <div>
+            <label className="block font-bold text-slate-700 mb-1">Đầu công việc giao thêm *</label>
+            <textarea
+              rows={3}
+              required
+              value={title}
+              onChange={(e) => setTitle(e.target.value)}
+              placeholder="Nhập nhiệm vụ đột xuất hoặc giao thêm..."
+              className="w-full px-3 py-2 rounded-xl border border-slate-300 outline-none focus:border-violet-600"
+            />
+          </div>
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <label className="block font-bold text-slate-700 mb-1">Số lượng *</label>
+              <input
+                type="text"
+                required
+                value={quantity}
+                onChange={(e) => setQuantity(e.target.value)}
+                className="w-full px-3 py-2 rounded-xl border border-slate-300 outline-none"
+              />
+            </div>
+            <div>
+              <label className="block font-bold text-slate-700 mb-1">Hạn hoàn thành</label>
+              <input
+                type="date"
+                value={deadline}
+                onChange={(e) => setDeadline(e.target.value)}
+                className="w-full px-3 py-2 rounded-xl border border-slate-300 outline-none"
+              />
+            </div>
+          </div>
+          <div>
+            <label className="block font-bold text-slate-700 mb-1">Chất lượng yêu cầu *</label>
+            <textarea
+              rows={2}
+              required
+              value={quality}
+              onChange={(e) => setQuality(e.target.value)}
+              className="w-full px-3 py-2 rounded-xl border border-slate-300 outline-none"
+            />
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label className="block font-bold text-slate-700 mb-1">Hệ số quy đổi *</label>
+              <select
+                value={difficultyCoeff}
+                onChange={(e) => setDifficultyCoeff(Number(e.target.value))}
+                className="w-full px-3 py-2 rounded-xl border border-slate-300 font-bold outline-none"
+              >
+                {DIFFICULTY_LEVELS.map((d) => (
+                  <option key={d.value} value={d.value}>
+                    {d.display} – {d.label}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div>
+              <label className="block font-bold text-slate-700 mb-1">Người duyệt sản phẩm *</label>
+              <select
+                value={approverId}
+                onChange={(e) => setApproverId(e.target.value)}
+                className="w-full px-3 py-2 rounded-xl border border-slate-300 font-semibold outline-none"
+              >
+                {approverChoices.map((ap) => (
+                  <option key={ap.id} value={ap.id}>
+                    {ap.name} ({ap.position})
+                  </option>
+                ))}
+              </select>
+            </div>
+          </div>
+          <div className="flex justify-end gap-2 pt-2">
+            <button
+              type="button"
+              onClick={onClose}
+              className="px-4 py-2 rounded-xl bg-slate-100 text-slate-700 font-bold"
+            >
+              Hủy
+            </button>
+            <button
+              type="submit"
+              className="px-4 py-2 rounded-xl bg-violet-600 hover:bg-violet-700 text-white font-bold"
+            >
+              Xác nhận giao việc
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  );
+}
+
+function UpdateProgressModal({ task, owner, staffList = [], onClose, onSave }) {
+  const [progress, setProgress] = useState(Number(task.progress) || 0);
+  const [selfScore, setSelfScore] = useState(Number(task.selfScore) || 0);
+  const [difficultyCoeff, setDifficultyCoeff] = useState(Number(task.difficultyCoeff) || 1.0);
+  const [approverId, setApproverId] = useState(
+    task.approverId || getDefaultApproverId(owner, staffList)
+  );
+  const [completionLevel, setCompletionLevel] = useState(
+    task.completionLevel || 'Đang thực hiện'
+  );
+  const [managementResult, setManagementResult] = useState(task.managementResult || '');
+  const [evidenceLinks, setEvidenceLinks] = useState(task.evidenceLinks || []);
+  const [evidenceImages, setEvidenceImages] = useState(task.evidenceImages || []);
+  const [newLink, setNewLink] = useState('');
+
+  const approverChoices = useMemo(
+    () => getEligibleApprovers(owner, staffList),
+    [owner, staffList]
+  );
+
+  const handleAddLink = () => {
+// ... existing code ...
+          <div>
+            <label className="block font-bold text-slate-700 mb-1">Mức độ hoàn thiện tự đánh giá</label>
+            <select
+              value={completionLevel}
+              onChange={(e) => setCompletionLevel(e.target.value)}
+              className="w-full px-3 py-2 rounded-xl border border-slate-300 font-semibold outline-none"
+            >
+              {COMPLETION_LEVELS.map((lv) => (
+                <option key={lv} value={lv}>
+                  {lv}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label className="block font-bold text-slate-700 mb-1">Hệ số quy đổi nhiệm vụ</label>
+              <select
+                value={difficultyCoeff}
+                onChange={(e) => setDifficultyCoeff(Number(e.target.value))}
+                className="w-full px-3 py-2 rounded-xl border border-slate-300 font-bold outline-none"
+              >
+                {DIFFICULTY_LEVELS.map((d) => (
+                  <option key={d.value} value={d.value}>
+                    {d.display} – {d.label}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div>
+              <label className="block font-bold text-slate-700 mb-1">Người duyệt nhiệm vụ &amp; sản phẩm</label>
+              <select
+                value={approverId}
+                onChange={(e) => setApproverId(e.target.value)}
+                className="w-full px-3 py-2 rounded-xl border border-slate-300 font-semibold outline-none"
+              >
+                {approverChoices.map((ap) => (
+                  <option key={ap.id} value={ap.id}>
+                    {ap.name} ({ap.position} – {ap.team})
+                  </option>
+                ))}
+              </select>
+            </div>
+          </div>
+
+          <div>
+            <label className="block font-bold text-slate-700 mb-1">
+              Kết quả quản lý thực hiện (Sản phẩm, kết quả đạt được)
+            </label>
+// ... existing code ...
+            <button
+              onClick={() =>
+                onSave({
+                  progress,
+                  selfScore,
+                  difficultyCoeff,
+                  approverId,
+                  completionLevel,
+                  managementResult,
+                  evidenceLinks,
+                  evidenceImages,
+                })
+              }
+              className="px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold"
+            >
+              Lưu tiến độ
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// Modal Xem trước bản Word chuẩn hành chính (có tự đánh giá, thêm ảnh/link minh chứng trực tiếp, bỏ trống tên dưới khung ký số)
+function WordPreviewModal({
+  person,
+  quarterLabel,
+  tasks,
+  staffList = [],
+  signedRecord,
+  canEditSelf,
+  canLeaderSign,
+  onUpdateTask,
+  onDownloadWord,
+  onOpenSelfSign,
+  onOpenLeaderSign,
+  onClose,
+}) {
+  const [addingLinkForTaskId, setAddingLinkForTaskId] = useState(null);
+  const [linkDraft, setLinkDraft] = useState('');
+
+  const selfCount = tasks.filter((t) => t.source !== 'ASSIGNED').length;
+  const assignedCount = tasks.filter((t) => t.source === 'ASSIGNED').length;
+  const totalCoeff = tasks
+    .reduce((sum, t) => sum + (Number(t.difficultyCoeff) || 1.0), 0)
+    .toFixed(1)
+    .replace('.', ',');
+  const approverColTitle = getApproverColumnTitle(person);
+// ... existing code ...
+            {canLeaderSign && (
+              <button
+                onClick={onOpenLeaderSign}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-white text-xs font-bold"
+              >
+                <PenTool className="w-3.5 h-3.5" />
+                Người duyệt ký xác nhận
+              </button>
+            )}
+// ... existing code ...
+            {/* Tiêu đề bảng */}
+            <div className="text-center mb-4">
+              <h2 className="text-lg font-bold uppercase">
+                BẢNG ĐĂNG KÝ NHIỆM VỤ {quarterLabel.toUpperCase()}
+              </h2>
+              <p className="italic text-xs sm:text-sm">
+                (Kèm theo {APP_TITLE} theo Vị trí việc làm)
+              </p>
+            </div>
+
+            {/* Thông tin cá nhân */}
+            <div className="text-sm space-y-1 mb-4">
+              <p>
+                <strong>Họ và tên viên chức:</strong> {person.name} &nbsp;|&nbsp;{' '}
+                <strong>Tổ chuyên môn / Bộ phận:</strong> {person.team || ''}
+              </p>
+              <p>
+                <strong>Chức danh / Vị trí việc làm:</strong> {person.position} (
+                {POSITION_FULL_NAMES[person.position] || person.position}) &nbsp;|&nbsp;{' '}
+                <strong>Nhóm vị trí:</strong> {JOB_GROUPS[person.group]?.label || ''}
+              </p>
+              <p>
+                <strong>Kỳ thực hiện:</strong> {quarterLabel} &nbsp;|&nbsp;{' '}
+                <strong>Tổng số nhiệm vụ:</strong> {tasks.length} (Tự đăng ký: {selfCount}, Được
+                giao thêm: {assignedCount}) &nbsp;|&nbsp; <strong>Tổng hệ số quy đổi:</strong>{' '}
+                {totalCoeff}
+              </p>
+            </div>
+// ... existing code ...
+                    tasks.map((t, idx) => {
+                      const diffInfo = getDifficultyInfo(t.difficultyCoeff);
+                      const approverObj = staffList.find((s) => s.id === t.approverId);
+                      return (
+                      <tr key={t.id}>
+                        <td className="border border-black p-2 text-center align-top">{idx + 1}</td>
+                        <td className="border border-black p-2 align-top">
+                          <div className="font-bold">{t.title}</div>
+                          <div className="text-xs font-semibold text-[#0B4F8A] mt-0.5">
+                            Hệ số quy đổi: {diffInfo.display} ({diffInfo.label})
+                          </div>
+                          <div className="text-[11px] text-slate-600 mt-0.5">
+                            {t.approvalStatus === 'APPROVED'
+                              ? `Đã duyệt: ${t.approvedByName || approverObj?.name || ''}`
+                              : t.approvalStatus === 'REJECTED'
+                              ? `Cần chỉnh sửa${t.approvalNote ? `: ${t.approvalNote}` : ''}`
+                              : approverObj
+                              ? `Người duyệt: ${approverObj.name} (${approverObj.position})`
+                              : 'Chờ duyệt'}
+                          </div>
+                          {t.source === 'ASSIGNED' && (
+                            <div className="text-xs italic text-violet-700 mt-0.5">
+                              [Được giao thêm{t.assignedByName ? `: ${t.assignedByName}` : ''}]
+                            </div>
+                          )}
+                          {t.deadline && (
+                            <div className="text-xs text-slate-600 mt-0.5">
+                              Hạn HT: {t.deadline}
+                            </div>
+                          )}
+                        </td>
+// ... existing code ...
+                        <td className="border border-black p-2 text-center align-top text-xs">
+                          {t.updatedAt || formatDateVN()}
+                        </td>
+                      </tr>
+                    );
+                    })
+                  )}
+                </tbody>
+              </table>
+            </div>
+
+            {/* Khu vực chữ ký 3 cột – BỎ TRỐNG TÊN BÊN DƯỚI & BỎ HÀNG MÃ CHỮ KÝ */}
+            <div className="grid grid-cols-3 gap-4 mt-8 text-center text-sm">
+              {/* Cột 1: Hiệu trưởng (đã bỏ chữ PHÊ DUYỆT & bỏ trống tên) */}
+              <div>
+                <p className="font-bold uppercase">HIỆU TRƯỞNG</p>
+                <p className="italic text-xs">(Ký số, đóng dấu)</p>
+                <div className="h-24" />
+              </div>
+
+              {/* Cột 2: Cấp duyệt xác nhận theo phân cấp (bỏ trống tên bên dưới) */}
+              <div>
+                <p className="font-bold uppercase">{approverColTitle}</p>
+                <p className="italic text-xs">(Ký số, ghi rõ họ tên)</p>
+// ... existing code ...
+            <div className="flex flex-wrap gap-2">
+              <button
+                type="button"
+                onClick={onExportJson}
+                className="flex-1 inline-flex items-center justify-center gap-1.5 px-3.5 py-2 bg-white hover:bg-amber-100 text-amber-900 border border-amber-300 rounded-xl font-bold"
+              >
+                <Download className="w-4 h-4" />
+                Tải file sao lưu (.JSON)
+              </button>
+              <label className="flex-1 inline-flex items-center justify-center gap-1.5 px-3.5 py-2 bg-amber-600 hover:bg-amber-700 text-white rounded-xl font-bold cursor-pointer">
+                <Upload className="w-4 h-4" />
+                Nạp file sao lưu (.JSON)
+                <input
+                  type="file"
+                  accept=".json"
+                  className="hidden"
+                  onChange={(e) => {
+                    onImportJson(e.target.files?.[0]);
+                    e.target.value = '';
+                  }}
+                />
+              </label>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
